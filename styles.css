@@ -1,0 +1,340 @@
+:root {
+  --bg-top: #fff3d8;
+  --bg-bottom: #ffd9b6;
+  --card: #fffaf2;
+  --card-strong: #ffffff;
+  --ink: #2b2017;
+  --muted: #6c5442;
+  --accent: #f38a41;
+  --accent-dark: #c55e1d;
+  --accent-soft: #ffe4c8;
+  --ok: #2f9e62;
+  --danger: #bc3d3d;
+  --line: #f0d3b8;
+  --shadow: 0 10px 24px rgba(124, 66, 24, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Kosugi Maru", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% 10%, #fff9ea 0%, transparent 35%),
+    radial-gradient(circle at 90% 20%, #ffe7cd 0%, transparent 30%),
+    linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+}
+
+.page {
+  width: min(1080px, 92vw);
+  margin: 2rem auto;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1.6fr 1fr;
+}
+
+.app-card,
+.lissu-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  padding: 1.2rem;
+}
+
+.app-header h1,
+.lissu-card h2,
+.history h3 {
+  font-family: "Yusei Magic", sans-serif;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+}
+
+.eyebrow {
+  margin: 0 0 0.3rem;
+  font-size: 0.86rem;
+  color: var(--accent-dark);
+}
+
+.intro {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+
+.controls {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.controls select,
+.item-form input,
+.item-form button {
+  font: inherit;
+  border-radius: 12px;
+}
+
+.controls select {
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.6rem;
+  background: var(--card-strong);
+}
+
+.item-form {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+}
+
+.item-form input {
+  border: 1px solid var(--line);
+  padding: 0.7rem 0.9rem;
+}
+
+.item-form input:focus,
+.controls select:focus {
+  outline: 3px solid #ffd8a8;
+  border-color: var(--accent);
+}
+
+.item-form button {
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.item-form button:hover {
+  background: var(--accent-dark);
+  transform: translateY(-1px);
+}
+
+.empty-state {
+  margin: 1rem 0;
+  color: var(--muted);
+  background: var(--accent-soft);
+  border-radius: 12px;
+  padding: 0.8rem;
+}
+
+.shopping-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.shopping-item {
+  background: var(--card-strong);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.75rem;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.item-main {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.item-name {
+  margin: 0;
+}
+
+.item-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.shopping-item.done .item-name {
+  text-decoration: line-through;
+  color: #7b6a5c;
+}
+
+.chip-btn,
+.danger-btn {
+  font: inherit;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+
+.chip-btn {
+  background: #e8f8ef;
+  color: var(--ok);
+  border-color: #c8eed8;
+}
+
+.danger-btn {
+  background: #fff0f0;
+  color: var(--danger);
+  border-color: #f7d1d1;
+}
+
+.lissu-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.lissu-head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.lissu-sub {
+  margin: 0.1rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.lissu-message {
+  margin-top: 0.9rem;
+  background: #fff5e7;
+  border-radius: 14px;
+  padding: 0.9rem;
+  border: 1px solid #ffd9ac;
+  animation: fade-in 0.3s ease;
+}
+
+.history {
+  margin-top: 1rem;
+}
+
+.history h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.history ul {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+.history li + li {
+  margin-top: 0.4rem;
+}
+
+.squirrel {
+  width: 84px;
+  height: 84px;
+  position: relative;
+}
+
+.face {
+  position: absolute;
+  inset: 18px 14px 12px 14px;
+  background: #c87a39;
+  border-radius: 50%;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.08);
+}
+
+.ear {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  background: #b46626;
+  border-radius: 50%;
+  top: 8px;
+}
+
+.ear-left {
+  left: 16px;
+}
+
+.ear-right {
+  right: 16px;
+}
+
+.eye {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #2f1f12;
+  border-radius: 50%;
+  top: 26px;
+}
+
+.eye-left {
+  left: 22px;
+}
+
+.eye-right {
+  right: 22px;
+}
+
+.nose {
+  position: absolute;
+  width: 11px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ffdabf;
+  left: calc(50% - 5.5px);
+  top: 38px;
+}
+
+.tail {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  background: #e9a162;
+  border-radius: 50%;
+  right: -2px;
+  bottom: 4px;
+  z-index: -1;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 860px) {
+  .page {
+    grid-template-columns: 1fr;
+    margin: 1rem auto 1.4rem;
+  }
+
+  .shopping-item {
+    grid-template-columns: 1fr;
+  }
+
+  .chip-btn,
+  .danger-btn {
+    justify-self: start;
+  }
+}
