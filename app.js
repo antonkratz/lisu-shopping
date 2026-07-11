@@ -14,7 +14,9 @@ const historyTitleEl = document.getElementById("history-title");
 const historyListEl = document.getElementById("history-list");
 const calendarEl = document.getElementById("activity-calendar");
 const calendarDaysEl = document.getElementById("calendar-days");
-const CALENDAR_DAYS = getCalendarDays();
+const calendarRangeEl = document.getElementById("calendar-range");
+const previousWeekButton = document.getElementById("previous-week");
+const nextWeekButton = document.getElementById("next-week");
 
 let activeTab = "shopping";
 let shopping = loadShopping();
@@ -30,6 +32,8 @@ activityParticipantInputs.forEach((input) => input.addEventListener("change", ()
   activityState.activeParticipants = selectedActivityParticipants();
   persist("activities");
 }));
+previousWeekButton.addEventListener("click", () => changeWeek(-7));
+nextWeekButton.addEventListener("click", () => changeWeek(7));
 render();
 
 function selectTab(name) {
@@ -113,18 +117,29 @@ function renderHistory() {
 }
 
 function renderCalendar() {
+  const days = getCalendarDays(activityState.calendarStart);
+  calendarRangeEl.textContent = formatCalendarRange(days);
   calendarDaysEl.replaceChildren();
-  for (const day of CALENDAR_DAYS) {
+  for (const day of days) {
     const active = day.key === activityState.activeDate;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `calendar-day${active ? " active" : ""}`;
+    button.className = `calendar-day${active ? " active" : ""}${day.today ? " today" : ""}`;
     button.setAttribute("role", "listitem");
     button.setAttribute("aria-pressed", String(active));
     button.innerHTML = `<span>${day.label}</span><strong>${day.date}</strong>${active ? '<i aria-hidden="true">🐿</i>' : ""}`;
     button.addEventListener("click", () => { activityState.activeDate = day.key; persist("activities"); render(); });
     calendarDaysEl.append(button);
   }
+}
+
+function changeWeek(offset) {
+  const start = dateFromKey(activityState.calendarStart);
+  start.setDate(start.getDate() + offset);
+  activityState.calendarStart = dateKey(start);
+  activityState.activeDate = getCalendarDays(activityState.calendarStart)[0].key;
+  persist("activities");
+  render();
 }
 
 function updateLissuMessage(eventType) {
@@ -143,9 +158,13 @@ function setItems(type, items) { if (type === "shopping") shopping.items = items
 function persist(type) { if (type === "shopping") persistShopping(); else localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(activityState)); }
 function persistShopping() { localStorage.setItem(STORAGE_KEY, JSON.stringify(shopping)); }
 function loadShopping() { const saved = loadRaw(STORAGE_KEY); return { activeUser: USERS.has(saved?.activeUser) ? saved.activeUser : "おとうさん", items: normaliseItems(saved?.items, "おとうさん") }; }
-function loadActivities() { const saved = loadRaw(ACTIVITY_STORAGE_KEY); const oldItems = Array.isArray(saved) ? saved : saved?.items; const activeParticipants = Array.isArray(saved?.activeParticipants) ? saved.activeParticipants.filter((participant) => USERS.has(participant)) : saved?.activeUser === "みんな" ? [...USERS] : USERS.has(saved?.activeUser) ? [saved.activeUser] : []; const activeDate = CALENDAR_DAYS.some((day) => day.key === saved?.activeDate) ? saved.activeDate : CALENDAR_DAYS[0].key; return { activeParticipants, activeDate, items: normaliseItems(oldItems, "", activeDate) }; }
+function loadActivities() { const saved = loadRaw(ACTIVITY_STORAGE_KEY); const oldItems = Array.isArray(saved) ? saved : saved?.items; const activeParticipants = Array.isArray(saved?.activeParticipants) ? saved.activeParticipants.filter((participant) => USERS.has(participant)) : saved?.activeUser === "みんな" ? [...USERS] : USERS.has(saved?.activeUser) ? [saved.activeUser] : []; const calendarStart = isDateKey(saved?.calendarStart) ? saved.calendarStart : dateKey(new Date()); const days = getCalendarDays(calendarStart); const activeDate = days.some((day) => day.key === saved?.activeDate) ? saved.activeDate : days[0].key; return { activeParticipants, calendarStart, activeDate, items: normaliseItems(oldItems, "", activeDate) }; }
 function loadRaw(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
 function normaliseItems(value, fallbackUser, fallbackDate = "") { return Array.isArray(value) ? value.filter((item) => item && typeof item.text === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : crypto.randomUUID(), text: item.text.slice(0, 60), done: Boolean(item.done), addedBy: typeof item.addedBy === "string" ? item.addedBy : fallbackUser, participants: Array.isArray(item.participants) ? item.participants.filter((participant) => USERS.has(participant)) : [], activityDate: typeof item.activityDate === "string" ? item.activityDate : fallbackDate, addedAt: typeof item.addedAt === "number" ? item.addedAt : Date.now() })) : []; }
 function selectedActivityParticipants() { return activityParticipantInputs.filter((input) => input.checked).map((input) => input.value); }
 function formatParticipants(item) { return item.participants?.length ? item.participants.join("・") : item.addedBy || "未設定"; }
-function getCalendarDays() { const labels = ["日", "月", "火", "水", "木", "金", "土"]; const days = []; const today = new Date(); today.setHours(0, 0, 0, 0); for (let offset = 0; offset < 7; offset += 1) { const date = new Date(today); date.setDate(today.getDate() + offset); days.push({ key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`, label: offset === 0 ? "きょう" : labels[date.getDay()], date: date.getDate() }); } return days; }
+function getCalendarDays(startKey) { const labels = ["日", "月", "火", "水", "木", "金", "土"]; const days = []; const start = dateFromKey(startKey); const todayKey = dateKey(new Date()); for (let offset = 0; offset < 7; offset += 1) { const date = new Date(start); date.setDate(start.getDate() + offset); const key = dateKey(date); const today = key === todayKey; days.push({ key, label: today ? "きょう" : labels[date.getDay()], date: date.getDate(), today }); } return days; }
+function dateKey(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
+function dateFromKey(key) { const [year, month, day] = key.split("-").map(Number); return new Date(year, month - 1, day); }
+function isDateKey(value) { return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(dateFromKey(value).getTime()); }
+function formatCalendarRange(days) { return `${days[0].date}日から${days[days.length - 1].date}日まで`; }
