@@ -59,7 +59,6 @@
           <label><input name="activity-participant" type="checkbox" value="おかあさん"> おかあさん</label>
           <label><input name="activity-participant" type="checkbox" value="こども"> こども</label>
         </fieldset>
-        </div>
         <form id="activities-form" class="item-form">
           <label for="activities-input" class="visually-hidden">予定を入力</label>
           <input id="activities-input" type="text" maxlength="60" placeholder="きょうの予定を入力" autocomplete="off" required>
@@ -80,6 +79,10 @@
         </div>
         <div><h2>Lissu</h2><p class="lissu-sub">おてつだいリス</p></div>
       </div>
+      <section id="activity-calendar" class="activity-calendar" aria-label="きょうから7日間の予定">
+        <div class="calendar-title"><h3>きょうから7日間</h3><span>予定の日をえらぶ</span></div>
+        <div id="calendar-days" class="calendar-days" role="list"></div>
+      </section>
       <p id="lissu-message" class="lissu-message">こんにちは。きょうの買い物をいっしょに決めよう。</p>
       <section class="history"><h3 id="history-title">さいきん追加したもの</h3><ul id="history-list"></ul></section>
     </aside>

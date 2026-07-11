@@ -12,6 +12,9 @@ const introEl = document.getElementById("intro");
 const lissuMessageEl = document.getElementById("lissu-message");
 const historyTitleEl = document.getElementById("history-title");
 const historyListEl = document.getElementById("history-list");
+const calendarEl = document.getElementById("activity-calendar");
+const calendarDaysEl = document.getElementById("calendar-days");
+const CALENDAR_DAYS = getCalendarDays();
 
 let activeTab = "shopping";
 let shopping = loadShopping();
@@ -53,8 +56,8 @@ function addItem(event, type) {
     activityParticipantInputs[0].focus();
     return;
   }
-  const item = { id: crypto.randomUUID(), text, done: false, addedBy: type === "shopping" ? shopping.activeUser : participants.join("・"), participants, addedAt: Date.now() };
-  getItems(type).unshift(item);
+  const item = { id: crypto.randomUUID(), text, done: false, addedBy: type === "shopping" ? shopping.activeUser : participants.join("・"), participants, activityDate: type === "activities" ? activityState.activeDate : "", addedAt: Date.now() };
+  if (type === "shopping") shopping.items.unshift(item); else activityState.items.unshift(item);
   persist(type);
   render("added");
   event.currentTarget.reset();
@@ -66,7 +69,7 @@ function handleListClick(event, type) {
   if (!(target instanceof HTMLElement)) return;
   const itemId = target.getAttribute("data-id");
   if (!itemId) return;
-  const items = getItems(type);
+  const items = type === "shopping" ? shopping.items : activityState.items;
   if (target.matches(".toggle-btn")) { const item = items.find((entry) => entry.id === itemId); if (item) item.done = !item.done; persist(type); render("completed"); }
   if (target.matches(".delete-btn")) { setItems(type, items.filter((item) => item.id !== itemId)); persist(type); render("removed"); }
 }
@@ -78,7 +81,9 @@ function render(eventType = "") {
   renderList("activities");
   const isShopping = activeTab === "shopping";
   introEl.textContent = isShopping ? "草原で、買うものを楽しく管理しよう。" : "森のなかで、きょうの予定をゆっくり決めよう。";
-  historyTitleEl.textContent = isShopping ? "さいきん追加したもの" : "さいきん追加した予定";
+  historyTitleEl.textContent = isShopping ? "さいきん追加したもの" : "この日の予定";
+  calendarEl.hidden = isShopping;
+  if (!isShopping) renderCalendar();
   renderHistory();
   updateLissuMessage(eventType);
 }
@@ -107,6 +112,21 @@ function renderHistory() {
   for (const item of items) { const li = document.createElement("li"); li.textContent = activeTab === "shopping" ? `${item.text} (${item.addedBy})` : `${item.text} (${formatParticipants(item)})`; historyListEl.append(li); }
 }
 
+function renderCalendar() {
+  calendarDaysEl.replaceChildren();
+  for (const day of CALENDAR_DAYS) {
+    const active = day.key === activityState.activeDate;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `calendar-day${active ? " active" : ""}`;
+    button.setAttribute("role", "listitem");
+    button.setAttribute("aria-pressed", String(active));
+    button.innerHTML = `<span>${day.label}</span><strong>${day.date}</strong>${active ? '<i aria-hidden="true">🐿</i>' : ""}`;
+    button.addEventListener("click", () => { activityState.activeDate = day.key; persist("activities"); render(); });
+    calendarDaysEl.append(button);
+  }
+}
+
 function updateLissuMessage(eventType) {
   const items = getItems(activeTab);
   const subject = activeTab === "shopping" ? "リスト" : "予定";
@@ -118,13 +138,14 @@ function updateLissuMessage(eventType) {
   lissuMessageEl.textContent = done ? `${subject}が${done}こ終わったよ。あと${items.length - done}こだね。` : `${subject}を見ながら、きょうを楽しく過ごそう。`;
 }
 
-function getItems(type) { return type === "shopping" ? shopping.items : activityState.items; }
+function getItems(type) { return type === "shopping" ? shopping.items : activityState.items.filter((item) => item.activityDate === activityState.activeDate); }
 function setItems(type, items) { if (type === "shopping") shopping.items = items; else activityState.items = items; }
 function persist(type) { if (type === "shopping") persistShopping(); else localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(activityState)); }
 function persistShopping() { localStorage.setItem(STORAGE_KEY, JSON.stringify(shopping)); }
 function loadShopping() { const saved = loadRaw(STORAGE_KEY); return { activeUser: USERS.has(saved?.activeUser) ? saved.activeUser : "おとうさん", items: normaliseItems(saved?.items, "おとうさん") }; }
-function loadActivities() { const saved = loadRaw(ACTIVITY_STORAGE_KEY); const oldItems = Array.isArray(saved) ? saved : saved?.items; const activeParticipants = Array.isArray(saved?.activeParticipants) ? saved.activeParticipants.filter((participant) => USERS.has(participant)) : saved?.activeUser === "みんな" ? [...USERS] : USERS.has(saved?.activeUser) ? [saved.activeUser] : []; return { activeParticipants, items: normaliseItems(oldItems, "") }; }
+function loadActivities() { const saved = loadRaw(ACTIVITY_STORAGE_KEY); const oldItems = Array.isArray(saved) ? saved : saved?.items; const activeParticipants = Array.isArray(saved?.activeParticipants) ? saved.activeParticipants.filter((participant) => USERS.has(participant)) : saved?.activeUser === "みんな" ? [...USERS] : USERS.has(saved?.activeUser) ? [saved.activeUser] : []; const activeDate = CALENDAR_DAYS.some((day) => day.key === saved?.activeDate) ? saved.activeDate : CALENDAR_DAYS[0].key; return { activeParticipants, activeDate, items: normaliseItems(oldItems, "", activeDate) }; }
 function loadRaw(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-function normaliseItems(value, fallbackUser) { return Array.isArray(value) ? value.filter((item) => item && typeof item.text === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : crypto.randomUUID(), text: item.text.slice(0, 60), done: Boolean(item.done), addedBy: typeof item.addedBy === "string" ? item.addedBy : fallbackUser, participants: Array.isArray(item.participants) ? item.participants.filter((participant) => USERS.has(participant)) : [], addedAt: typeof item.addedAt === "number" ? item.addedAt : Date.now() })) : []; }
+function normaliseItems(value, fallbackUser, fallbackDate = "") { return Array.isArray(value) ? value.filter((item) => item && typeof item.text === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : crypto.randomUUID(), text: item.text.slice(0, 60), done: Boolean(item.done), addedBy: typeof item.addedBy === "string" ? item.addedBy : fallbackUser, participants: Array.isArray(item.participants) ? item.participants.filter((participant) => USERS.has(participant)) : [], activityDate: typeof item.activityDate === "string" ? item.activityDate : fallbackDate, addedAt: typeof item.addedAt === "number" ? item.addedAt : Date.now() })) : []; }
 function selectedActivityParticipants() { return activityParticipantInputs.filter((input) => input.checked).map((input) => input.value); }
 function formatParticipants(item) { return item.participants?.length ? item.participants.join("・") : item.addedBy || "未設定"; }
+function getCalendarDays() { const labels = ["日", "月", "火", "水", "木", "金", "土"]; const days = []; const today = new Date(); today.setHours(0, 0, 0, 0); for (let offset = 0; offset < 7; offset += 1) { const date = new Date(today); date.setDate(today.getDate() + offset); days.push({ key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`, label: offset === 0 ? "きょう" : labels[date.getDay()], date: date.getDate() }); } return days; }
