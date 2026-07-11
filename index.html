@@ -3,68 +3,80 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lissuといっしょに買い物リスト</title>
+  <title>Lissuといっしょにリスト</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=Yusei+Magic&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-theme="meadow">
+  <div class="scene-decoration meadow-decoration" aria-hidden="true">
+    <span class="cloud cloud-one"></span><span class="cloud cloud-two"></span>
+    <span class="flower flower-one"></span><span class="flower flower-two"></span><span class="flower flower-three"></span>
+    <span class="grass grass-one"></span><span class="grass grass-two"></span>
+  </div>
+  <div class="scene-decoration forest-decoration" aria-hidden="true">
+    <span class="moon"></span><span class="tree tree-one"></span><span class="tree tree-two"></span><span class="tree tree-three"></span>
+    <span class="fern fern-one"></span><span class="fern fern-two"></span>
+  </div>
+
   <main class="page">
     <section class="app-card">
       <header class="app-header">
-        <p class="eyebrow">いっしょに作る</p>
-        <h1>Lissuといっしょに買い物リスト</h1>
-        <p class="intro">おとうさん・おかあさん・こどもで、買うものを楽しく管理しよう。</p>
+        <p class="eyebrow">Lissuといっしょに</p>
+        <h1>きょうのリスト</h1>
+        <p id="intro" class="intro">草原で、買うものを楽しく管理しよう。</p>
       </header>
 
-      <div class="controls" aria-label="使う人の選択">
-        <label for="active-user">いま使う人</label>
-        <select id="active-user">
-          <option value="おとうさん">おとうさん</option>
-          <option value="おかあさん">おかあさん</option>
-          <option value="こども">こども</option>
-        </select>
+      <div class="tabs" role="tablist" aria-label="リストの選択">
+        <button id="shopping-tab" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="shopping-panel">買い物リスト</button>
+        <button id="activities-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="activities-panel">きょうの予定</button>
       </div>
 
-      <form id="item-form" class="item-form">
-        <label for="item-input" class="visually-hidden">買うものを入力</label>
-        <input id="item-input" name="item" type="text" maxlength="60" placeholder="買うものを入力" autocomplete="off" required>
-        <button type="submit">追加</button>
-      </form>
+      <section id="shopping-panel" class="tab-panel" role="tabpanel" aria-labelledby="shopping-tab">
+        <div class="controls" aria-label="使う人の選択">
+          <label for="active-user">いま使う人</label>
+          <select id="active-user">
+            <option value="おとうさん">おとうさん</option>
+            <option value="おかあさん">おかあさん</option>
+            <option value="こども">こども</option>
+          </select>
+        </div>
+        <form id="shopping-form" class="item-form">
+          <label for="shopping-input" class="visually-hidden">買うものを入力</label>
+          <input id="shopping-input" type="text" maxlength="60" placeholder="買うものを入力" autocomplete="off" required>
+          <button type="submit">追加</button>
+        </form>
+        <p id="shopping-empty" class="empty-state">まだリストがありません。Lissuといっしょに最初の1つを追加しよう。</p>
+        <ul id="shopping-list" class="item-list" aria-live="polite"></ul>
+      </section>
 
-      <p id="empty-state" class="empty-state">まだリストがありません。Lissuといっしょに最初の1つを追加しよう。</p>
-
-      <ul id="shopping-list" class="shopping-list" aria-live="polite"></ul>
+      <section id="activities-panel" class="tab-panel" role="tabpanel" aria-labelledby="activities-tab" hidden>
+        <p class="panel-note">森のなかで、きょうやりたいことを並べよう。</p>
+        <form id="activities-form" class="item-form">
+          <label for="activities-input" class="visually-hidden">予定を入力</label>
+          <input id="activities-input" type="text" maxlength="60" placeholder="きょうの予定を入力" autocomplete="off" required>
+          <button type="submit">追加</button>
+        </form>
+        <p id="activities-empty" class="empty-state">まだ予定がありません。きょうやりたいことを1つ書いてみよう。</p>
+        <ul id="activities-list" class="item-list" aria-live="polite"></ul>
+      </section>
     </section>
 
     <aside class="lissu-card" aria-live="polite">
       <div class="lissu-head">
         <div class="squirrel" aria-hidden="true">
-          <div class="ear ear-left"></div>
-          <div class="ear ear-right"></div>
-          <div class="face">
-            <span class="eye eye-left"></span>
-            <span class="eye eye-right"></span>
-            <span class="nose"></span>
-          </div>
-          <div class="tail"></div>
+          <div class="tail"><span></span></div>
+          <div class="ear ear-left"><i></i></div><div class="ear ear-right"><i></i></div>
+          <div class="face"><span class="brow brow-left"></span><span class="brow brow-right"></span><span class="eye eye-left"></span><span class="eye eye-right"></span><span class="muzzle"></span><span class="nose"></span><span class="mouth"></span><span class="cheek cheek-left"></span><span class="cheek cheek-right"></span></div>
+          <div class="body"><span class="belly"></span><span class="paw paw-left"></span><span class="paw paw-right"></span></div>
         </div>
-        <div>
-          <h2>Lissu</h2>
-          <p class="lissu-sub">おてつだいリス</p>
-        </div>
+        <div><h2>Lissu</h2><p class="lissu-sub">おてつだいリス</p></div>
       </div>
-
       <p id="lissu-message" class="lissu-message">こんにちは。きょうの買い物をいっしょに決めよう。</p>
-
-      <section class="history">
-        <h3>さいきん追加したもの</h3>
-        <ul id="history-list"></ul>
-      </section>
+      <section class="history"><h3 id="history-title">さいきん追加したもの</h3><ul id="history-list"></ul></section>
     </aside>
   </main>
-
   <script src="app.js"></script>
 </body>
 </html>
