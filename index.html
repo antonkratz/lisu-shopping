@@ -53,6 +53,13 @@
 
       <section id="activities-panel" class="tab-panel" role="tabpanel" aria-labelledby="activities-tab" hidden>
         <p class="panel-note">森のなかで、きょうやりたいことを並べよう。</p>
+        <fieldset class="participant-picker">
+          <legend>参加する人</legend>
+          <label><input name="activity-participant" type="checkbox" value="おとうさん"> おとうさん</label>
+          <label><input name="activity-participant" type="checkbox" value="おかあさん"> おかあさん</label>
+          <label><input name="activity-participant" type="checkbox" value="こども"> こども</label>
+        </fieldset>
+        </div>
         <form id="activities-form" class="item-form">
           <label for="activities-input" class="visually-hidden">予定を入力</label>
           <input id="activities-input" type="text" maxlength="60" placeholder="きょうの予定を入力" autocomplete="off" required>

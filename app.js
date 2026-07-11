@@ -7,6 +7,7 @@ const tabs = {
   activities: { tab: document.getElementById("activities-tab"), panel: document.getElementById("activities-panel"), form: document.getElementById("activities-form"), input: document.getElementById("activities-input"), list: document.getElementById("activities-list"), empty: document.getElementById("activities-empty") }
 };
 const userSelect = document.getElementById("active-user");
+const activityParticipantInputs = [...document.querySelectorAll('input[name="activity-participant"]')];
 const introEl = document.getElementById("intro");
 const lissuMessageEl = document.getElementById("lissu-message");
 const historyTitleEl = document.getElementById("history-title");
@@ -14,7 +15,7 @@ const historyListEl = document.getElementById("history-list");
 
 let activeTab = "shopping";
 let shopping = loadShopping();
-let activities = loadList(ACTIVITY_STORAGE_KEY);
+let activityState = loadActivities();
 
 Object.entries(tabs).forEach(([name, elements]) => {
   elements.tab.addEventListener("click", () => selectTab(name));
@@ -22,6 +23,10 @@ Object.entries(tabs).forEach(([name, elements]) => {
   elements.list.addEventListener("click", (event) => handleListClick(event, name));
 });
 userSelect.addEventListener("change", () => { shopping.activeUser = userSelect.value; persistShopping(); });
+activityParticipantInputs.forEach((input) => input.addEventListener("change", () => {
+  activityState.activeParticipants = selectedActivityParticipants();
+  persist("activities");
+}));
 render();
 
 function selectTab(name) {
@@ -42,7 +47,13 @@ function addItem(event, type) {
   const input = tabs[type].input;
   const text = input.value.trim();
   if (!text) return;
-  const item = { id: crypto.randomUUID(), text, done: false, addedBy: type === "shopping" ? shopping.activeUser : "Lissuといっしょに", addedAt: Date.now() };
+  const participants = type === "activities" ? selectedActivityParticipants() : [];
+  if (type === "activities" && participants.length === 0) {
+    lissuMessageEl.textContent = "予定に参加する人を1人以上えらんでね。";
+    activityParticipantInputs[0].focus();
+    return;
+  }
+  const item = { id: crypto.randomUUID(), text, done: false, addedBy: type === "shopping" ? shopping.activeUser : participants.join("・"), participants, addedAt: Date.now() };
   getItems(type).unshift(item);
   persist(type);
   render("added");
@@ -62,6 +73,7 @@ function handleListClick(event, type) {
 
 function render(eventType = "") {
   userSelect.value = shopping.activeUser;
+  activityParticipantInputs.forEach((input) => { input.checked = activityState.activeParticipants.includes(input.value); });
   renderList("shopping");
   renderList("activities");
   const isShopping = activeTab === "shopping";
@@ -79,7 +91,7 @@ function renderList(type) {
     const li = document.createElement("li"); li.className = `list-item${item.done ? " done" : ""}`;
     const main = document.createElement("div"); main.className = "item-main";
     const name = document.createElement("p"); name.className = "item-name"; name.textContent = item.text;
-    const meta = document.createElement("p"); meta.className = "item-meta"; meta.textContent = type === "shopping" ? `追加: ${item.addedBy}` : "きょうの予定";
+    const meta = document.createElement("p"); meta.className = "item-meta"; meta.textContent = type === "shopping" ? `追加: ${item.addedBy}` : `参加: ${formatParticipants(item)}`;
     main.append(name, meta);
     const toggle = document.createElement("button"); toggle.className = "chip-btn toggle-btn"; toggle.dataset.id = item.id; toggle.textContent = item.done ? "未完了に戻す" : "完了";
     const remove = document.createElement("button"); remove.className = "danger-btn delete-btn"; remove.dataset.id = item.id; remove.textContent = "削除";
@@ -92,7 +104,7 @@ function renderHistory() {
   const items = getItems(activeTab).slice(0, 4);
   historyListEl.replaceChildren();
   if (!items.length) { const li = document.createElement("li"); li.textContent = "まだありません"; historyListEl.append(li); return; }
-  for (const item of items) { const li = document.createElement("li"); li.textContent = activeTab === "shopping" ? `${item.text} (${item.addedBy})` : item.text; historyListEl.append(li); }
+  for (const item of items) { const li = document.createElement("li"); li.textContent = activeTab === "shopping" ? `${item.text} (${item.addedBy})` : `${item.text} (${formatParticipants(item)})`; historyListEl.append(li); }
 }
 
 function updateLissuMessage(eventType) {
@@ -106,11 +118,13 @@ function updateLissuMessage(eventType) {
   lissuMessageEl.textContent = done ? `${subject}が${done}こ終わったよ。あと${items.length - done}こだね。` : `${subject}を見ながら、きょうを楽しく過ごそう。`;
 }
 
-function getItems(type) { return type === "shopping" ? shopping.items : activities; }
-function setItems(type, items) { if (type === "shopping") shopping.items = items; else activities = items; }
-function persist(type) { if (type === "shopping") persistShopping(); else localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(activities)); }
+function getItems(type) { return type === "shopping" ? shopping.items : activityState.items; }
+function setItems(type, items) { if (type === "shopping") shopping.items = items; else activityState.items = items; }
+function persist(type) { if (type === "shopping") persistShopping(); else localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(activityState)); }
 function persistShopping() { localStorage.setItem(STORAGE_KEY, JSON.stringify(shopping)); }
 function loadShopping() { const saved = loadRaw(STORAGE_KEY); return { activeUser: USERS.has(saved?.activeUser) ? saved.activeUser : "おとうさん", items: normaliseItems(saved?.items, "おとうさん") }; }
-function loadList(key) { return normaliseItems(loadRaw(key), "Lissuといっしょに"); }
+function loadActivities() { const saved = loadRaw(ACTIVITY_STORAGE_KEY); const oldItems = Array.isArray(saved) ? saved : saved?.items; const activeParticipants = Array.isArray(saved?.activeParticipants) ? saved.activeParticipants.filter((participant) => USERS.has(participant)) : saved?.activeUser === "みんな" ? [...USERS] : USERS.has(saved?.activeUser) ? [saved.activeUser] : []; return { activeParticipants, items: normaliseItems(oldItems, "") }; }
 function loadRaw(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-function normaliseItems(value, fallbackUser) { return Array.isArray(value) ? value.filter((item) => item && typeof item.text === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : crypto.randomUUID(), text: item.text.slice(0, 60), done: Boolean(item.done), addedBy: typeof item.addedBy === "string" ? item.addedBy : fallbackUser, addedAt: typeof item.addedAt === "number" ? item.addedAt : Date.now() })) : []; }
+function normaliseItems(value, fallbackUser) { return Array.isArray(value) ? value.filter((item) => item && typeof item.text === "string").map((item) => ({ id: typeof item.id === "string" ? item.id : crypto.randomUUID(), text: item.text.slice(0, 60), done: Boolean(item.done), addedBy: typeof item.addedBy === "string" ? item.addedBy : fallbackUser, participants: Array.isArray(item.participants) ? item.participants.filter((participant) => USERS.has(participant)) : [], addedAt: typeof item.addedAt === "number" ? item.addedAt : Date.now() })) : []; }
+function selectedActivityParticipants() { return activityParticipantInputs.filter((input) => input.checked).map((input) => input.value); }
+function formatParticipants(item) { return item.participants?.length ? item.participants.join("・") : item.addedBy || "未設定"; }
